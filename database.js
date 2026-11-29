@@ -1,62 +1,63 @@
-const Database = require("better-sqlite3");
-const db = new Database("campusconnect.db");
+const { Pool } = require("pg");
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS students (
-    id TEXT PRIMARY KEY,
-    name TEXT,
-    email TEXT,
-    department TEXT,
-    knownSkills TEXT,
-    learnSkills TEXT,
-    method TEXT,
-    availability TEXT
-  );
+// Render will provide the database URL via an environment variable.
+// When testing locally, you can paste your Render Internal Database URL here temporarily.
+const connectionString = process.env.DATABASE_URL;
 
-  CREATE TABLE IF NOT EXISTS groups (
-    id TEXT PRIMARY KEY,
-    name TEXT,
-    description TEXT,
-    skill TEXT,
-    creator TEXT,
-    members TEXT
-  );
-`);
+const pool = new Pool({
+  connectionString,
+  ssl: { rejectUnauthorized: false } // Required for Render
+});
 
-const count = db.prepare("SELECT COUNT(*) AS count FROM students").get();
+async function setupDatabase() {
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS students (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        email TEXT,
+        department TEXT,
+        knownSkills TEXT,
+        learnSkills TEXT,
+        method TEXT,
+        availability TEXT
+      );
 
-if (count.count === 0) {
-  console.log("🌱 Seeding database with sample data...");
-  
-  const insertStudent = db.prepare(`
-    INSERT INTO students (id, name, email, department, knownSkills, learnSkills, method, availability)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `);
+      CREATE TABLE IF NOT EXISTS groups (
+        id TEXT PRIMARY KEY,
+        name TEXT,
+        description TEXT,
+        skill TEXT,
+        creator TEXT,
+        members TEXT
+      );
+    `);
 
-  const sampleStudents = [
-    { id: "s1", name: "Ada Obi", email: "ada.obi@university.edu", department: "Computer Science", known: ["Web Development", "Data Analysis"], learn: ["UI/UX Design", "Digital Marketing"], method: "Hybrid", availability: "Weekends" },
-    { id: "s2", name: "Tunde Bakare", email: "tunde.b@university.edu", department: "Mass Communication", known: ["Video Editing", "Content Writing"], learn: ["Web Development", "Digital Marketing"], method: "Online", availability: "Evenings" },
-    { id: "s3", name: "Chiamaka Eze", email: "chiamaka.e@university.edu", department: "Fine Arts", known: ["Graphic Design", "UI/UX Design", "Photography"], learn: ["Web Development", "Public Speaking"], method: "In-person", availability: "Weekdays" }
-  ];
+    const res = await pool.query("SELECT COUNT(*) FROM students");
+    const count = parseInt(res.rows[0].count);
 
-  sampleStudents.forEach(s => {
-    insertStudent.run(s.id, s.name, s.email, s.department, JSON.stringify(s.known), JSON.stringify(s.learn), s.method, s.availability);
-  });
+    if (count === 0) {
+      console.log("🌱 Seeding database with sample data...");
+      
+      const insertStudent = `
+        INSERT INTO students (id, name, email, department, knownSkills, learnSkills, method, availability)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      `;
 
-  const insertGroup = db.prepare(`
-    INSERT INTO groups (id, name, description, skill, creator, members)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `);
+      const sampleStudents = [
+        { id: "s1", name: "Ada Obi", email: "ada.obi@university.edu", department: "Computer Science", known: ["Web Development", "Data Analysis"], learn: ["UI/UX Design", "Digital Marketing"], method: "Hybrid", availability: "Weekends" },
+        { id: "s2", name: "Tunde Bakare", email: "tunde.b@university.edu", department: "Mass Communication", known: ["Video Editing", "Content Writing"], learn: ["Web Development", "Digital Marketing"], method: "Online", availability: "Evenings" }
+      ];
 
-  const sampleGroups = [
-    { id: "g1", name: "JavaScript Study Circle", description: "We meet weekly to practise vanilla JS and build mini-projects.", skill: "Web Development", creator: "Ada Obi", members: ["Ada Obi", "Kelechi Nwosu"] }
-  ];
+      for (let s of sampleStudents) {
+        await pool.query(insertStudent, [s.id, s.name, s.email, s.department, JSON.stringify(s.known), JSON.stringify(s.learn), s.method, s.availability]);
+      }
 
-  sampleGroups.forEach(g => {
-    insertGroup.run(g.id, g.name, g.description, g.skill, g.creator, JSON.stringify(g.members));
-  });
-
-  console.log("✅ Sample data added.");
+      console.log("✅ Sample data added.");
+    }
+  } catch (err) {
+    console.error("Database setup error:", err);
+  }
 }
 
-module.exports = db; // <--- THIS MUST BE THE VERY LAST LINE
+module.exports = { pool, setupDatabase };

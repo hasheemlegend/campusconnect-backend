@@ -1,84 +1,63 @@
 const express = require("express");
 const cors = require("cors");
-const db = require("./database"); 
+const { pool, setupDatabase } = require("./database"); 
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 
-// ==========================================
-// GET ROUTES (Reading Data)
-// ==========================================
-
-app.get("/api/students", (req, res) => {
-  const students = db.prepare("SELECT * FROM students").all();
-  const formatted = students.map(s => ({
-    ...s,
-    knownSkills: JSON.parse(s.knownSkills),
-    learnSkills: JSON.parse(s.learnSkills)
-  }));
-  res.json(formatted);
+// GET ROUTES
+app.get("/api/students", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM students");
+    const formatted = result.rows.map(s => ({
+      ...s,
+      knownSkills: JSON.parse(s.knownskills), // Postgres lowercases column names
+      learnSkills: JSON.parse(s.learnskills)
+    }));
+    res.json(formatted);
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.get("/api/groups", (req, res) => {
-  const groups = db.prepare("SELECT * FROM groups").all();
-  const formatted = groups.map(g => ({
-    ...g,
-    members: JSON.parse(g.members)
-  }));
-  res.json(formatted);
+app.get("/api/groups", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM groups");
+    const formatted = result.rows.map(g => ({
+      ...g,
+      members: JSON.parse(g.members)
+    }));
+    res.json(formatted);
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ==========================================
-// POST ROUTES (Writing Data)
-// ==========================================
-
-// Save a new student
-app.post("/api/students", (req, res) => {
+// POST ROUTES
+app.post("/api/students", async (req, res) => {
   try {
     const { id, name, email, department, knownSkills, learnSkills, method, availability } = req.body;
-    
-    const insert = db.prepare(`
-      INSERT INTO students (id, name, email, department, knownSkills, learnSkills, method, availability)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
-    
-    insert.run(
-      id, name, email, department, 
-      JSON.stringify(knownSkills), 
-      JSON.stringify(learnSkills), 
-      method, availability
+    await pool.query(
+      "INSERT INTO students (id, name, email, department, knownSkills, learnSkills, method, availability) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [id, name, email, department, JSON.stringify(knownSkills), JSON.stringify(learnSkills), method, availability]
     );
-    
-    res.status(201).json({ message: "Student created successfully" });
-  } catch (error) {
-    console.error("Error saving student:", error);
-    res.status(500).json({ error: "Failed to save student" });
-  }
+    res.status(201).json({ message: "Student created" });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Save a new group
-app.post("/api/groups", (req, res) => {
+app.post("/api/groups", async (req, res) => {
   try {
     const { id, name, description, skill, creator, members } = req.body;
-    
-    const insert = db.prepare(`
-      INSERT INTO groups (id, name, description, skill, creator, members)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    
-    insert.run(id, name, description, skill, creator, JSON.stringify(members));
-    
-    res.status(201).json({ message: "Group created successfully" });
-  } catch (error) {
-    console.error("Error saving group:", error);
-    res.status(500).json({ error: "Failed to save group" });
-  }
+    await pool.query(
+      "INSERT INTO groups (id, name, description, skill, creator, members) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, name, description, skill, creator, JSON.stringify(members)]
+    );
+    res.status(201).json({ message: "Group created" });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Start the server
-app.listen(PORT, () => {
-  console.log(`✅ Server running at http://localhost:${PORT}`);
+// Start server & setup DB
+setupDatabase().then(() => {
+  app.listen(PORT, () => {
+    console.log(`✅ Server running on port ${PORT}`);
+  });
 });
