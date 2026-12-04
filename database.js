@@ -11,14 +11,14 @@ const pool = new Pool({
 
 async function setupDatabase() {
   try {
-    await pool.query(`
+        await pool.query(`
       CREATE TABLE IF NOT EXISTS students (
         id TEXT PRIMARY KEY,
         name TEXT,
         email TEXT,
         department TEXT,
-        knownSkills TEXT,
-        learnSkills TEXT,
+        "knownSkills" TEXT,
+        "learnSkills" TEXT,
         method TEXT,
         availability TEXT
       );

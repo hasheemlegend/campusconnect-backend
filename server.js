@@ -36,13 +36,10 @@ app.get("/api/groups", async (req, res) => {
 app.post("/api/students", async (req, res) => {
   try {
     const { id, name, email, department, knownSkills, learnSkills, method, availability } = req.body;
-    await pool.query(
-      "INSERT INTO students (id, name, email, department, knownSkills, learnSkills, method, availability) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        await pool.query(
+      "INSERT INTO students (id, name, email, department, knownskills, learnskills, method, availability) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
       [id, name, email, department, JSON.stringify(knownSkills), JSON.stringify(learnSkills), method, availability]
     );
-    res.status(201).json({ message: "Student created" });
-  } catch (err) { res.status(500).json({ error: err.message }); }
-});
 
 app.post("/api/groups", async (req, res) => {
   try {
@@ -53,6 +50,23 @@ app.post("/api/groups", async (req, res) => {
     );
     res.status(201).json({ message: "Group created" });
   } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// UPDATE an existing student
+app.put("/api/students/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, email, department, knownSkills, learnSkills, method, availability } = req.body;
+    
+    await pool.query(
+      'UPDATE students SET name=$1, email=$2, department=$3, "knownSkills"=$4, "learnSkills"=$5, method=$6, availability=$7 WHERE id=$8',
+      [name, email, department, JSON.stringify(knownSkills), JSON.stringify(learnSkills), method, availability, id]
+    );
+    
+    res.json({ message: "Student updated successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // Start server & setup DB
