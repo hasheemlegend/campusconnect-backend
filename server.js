@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
-// --- STUDENTS ---
+// STUDENTS
 app.get("/api/students", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM students");
@@ -37,7 +37,7 @@ app.put("/api/students/:id", async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- GROUPS ---
+// GROUPS
 app.get("/api/groups", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM groups");
@@ -53,7 +53,7 @@ app.post("/api/groups", async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// --- THE HUB (POSTS) ---
+// POSTS (THE HUB)
 app.get("/api/posts", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM posts ORDER BY timestamp DESC");

@@ -1,5 +1,4 @@
 const { Pool } = require("pg");
-
 const connectionString = process.env.DATABASE_URL;
 const pool = new Pool({ connectionString, ssl: { rejectUnauthorized: false } });
 
@@ -17,13 +16,11 @@ async function setupDatabase() {
         id TEXT PRIMARY KEY, author TEXT, title TEXT, content TEXT, skill TEXT, timestamp BIGINT
       );
     `);
-
     const res = await pool.query("SELECT COUNT(*) FROM students");
     if (parseInt(res.rows[0].count) === 0) {
       console.log("🌱 Seeding database...");
-      const insertStudent = `INSERT INTO students (id, name, email, department, knownskills, learnskills, method, availability, photo) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`;
-      await pool.query(insertStudent, ["s1", "Ada Obi", "ada@uni.edu", "Computer Science", JSON.stringify(["Web Dev"]), JSON.stringify(["UI/UX"]), "Hybrid", "Weekends", ""]);
-      await pool.query(insertStudent, ["s2", "Tunde Bakare", "tunde@uni.edu", "Mass Comm", JSON.stringify(["Video"]), JSON.stringify(["Web Dev"]), "Online", "Evenings", ""]);
+      await pool.query(`INSERT INTO students (id, name, email, department, knownskills, learnskills, method, availability, photo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, 
+      ["s1", "Ada Obi", "ada@uni.edu", "Computer Science", JSON.stringify(["Web Development"]), JSON.stringify(["UI/UX"]), "Hybrid", "Weekends", ""]);
       console.log("✅ Sample data added.");
     }
   } catch (err) { console.error("Database setup error:", err); }
